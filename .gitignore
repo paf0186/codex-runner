@@ -1,0 +1,6 @@
+*
+!.gitignore
+!README.md
+!run.sh
+!usage.py
+!runcost.py
