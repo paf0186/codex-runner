@@ -3,6 +3,10 @@
 uncached and cached input, output, and the share of turns spent polling
 (tail, wc, sleep, empty write_stdin).  Usage: runcost.py SESSION_ID...
 or runcost.py NOTES_DIR... (reads the session id from NOTES_DIR/status).
+runcost.py --tokens SESSION_ID prints one number, the figure codex exec
+prints as "tokens used" (input not served from cache, plus output), from
+the last count the session recorded; it prints nothing and exits 1 when
+the session recorded none.  run.sh uses it for a run that was stopped.
 
 Measured 2026-09-26/27 from windows where only one model ran: the weekly
 plan meter moved about 0.28% per million cached input tokens on
@@ -56,7 +60,22 @@ def cost(path):
 	return model, usage, calls, polls
 
 
+def tokens_used(arg):
+	path = session_file(arg)
+	u = cost(path)[1] if path else None
+	if not u or 'input_tokens' not in u:
+		return None
+	return (u['input_tokens'] - u.get('cached_input_tokens', 0)
+		+ u.get('output_tokens', 0))
+
+
 def main():
+	if sys.argv[1:2] == ['--tokens']:
+		n = tokens_used(sys.argv[2]) if len(sys.argv) == 3 else None
+		if n is None:
+			sys.exit(1)
+		print(n)
+		return
 	for arg in sys.argv[1:]:
 		path = session_file(arg)
 		name = os.path.basename(os.path.normpath(arg))

@@ -39,6 +39,14 @@ for a job started some other way to exit, then classifies the newest
 `codex*.log` in `NOTES_DIR`; its exit code is not known, so the status
 says `rc=unknown`.
 
+`tokens=` is the total `codex exec` prints when it ends: input not
+served from cache, plus output. A run that was stopped (TERM, the
+timeout) prints none, so run.sh takes the last count the session
+recorded in its rollout file (`runcost.py --tokens SESSION`), which
+leaves out a request that was cut off in flight. When there is neither,
+it says `tokens=unknown`; it does not say 0 for a run it could not
+measure.
+
 Environment:
 
 - `CODEX_RUNNER_MODEL`: the model, default `gpt-6.3-astra`.

@@ -17,7 +17,9 @@
 # CODEX_RUNNER_SEARCH=1 turns on live web search (-c web_search="live"). The prompt defaults to NOTES_DIR/prompt.md. --resume continues a stopped
 # job's session, with its context, given a new prompt; the session id is in
 # the status line. Writes NOTES_DIR/codex.N.log and NOTES_DIR/status (one
-# line), and prints the status line last:
+# line), and prints the status line last. Its tokens= is the total codex
+# printed, or for a run that was stopped the last count in its session
+# file, or "unknown" (never 0 or empty) when neither exists:
 #   DONE      exited 0 with a final message
 #   FILTERED  stopped by the provider's content filter
 #   AUTH      the login was refused (401): needs `codex login` by a human
@@ -79,6 +81,11 @@ main() {
 	esac
 	tokens=$(grep -a -A1 '^tokens used' "$log" | tail -1 | tr -d ,)
 	sid=$(grep -a -m1 '^session id:' "$log" | cut -d' ' -f3)
+	# A run that was stopped prints no total: take the last count its
+	# session recorded, which leaves out a request cut off in flight.
+	[[ $tokens =~ ^[0-9]+$ ]] || tokens=
+	[[ -n $tokens || -z $sid ]] ||
+		tokens=$(~/codex-runner/runcost.py --tokens "$sid" 2> /dev/null)
 	if grep -aq 'flagged for possible cybersecurity risk' "$log"; then
 		s=FILTERED
 	elif grep -aq '^ERROR: unexpected status 401' "$log"; then
@@ -94,7 +101,7 @@ main() {
 	else
 		s=FAILED
 	fi
-	line="$s rc=$rc session=${sid:-?} tokens=${tokens:-?} usage=[$(usage)]"
+	line="$s rc=$rc session=${sid:-?} tokens=${tokens:-unknown} usage=[$(usage)]"
 	line+=" log=$log final=$(head -c 300 "$notes/final.md" | tr '\n' ' ')"
 	echo "$(date -Is) $line" > "$notes/status"
 	echo "$line"
