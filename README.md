@@ -56,6 +56,9 @@ Environment:
 - `CODEX_RUNNER_FAST=1`: the fast tier (`-c service_tier="priority"`),
   about twice the speed for more of the plan's use.
 - `CODEX_RUNNER_SEARCH=1`: live web search (`-c web_search="live"`).
+- `CODEX_RUNNER_EXIT=status`: run.sh's exit status says how the run
+  ended (0 DONE, 10 FAILED, 11 NO_FINAL, 12 FILTERED, 13 AUTH, 14 LIMITED,
+  124 TIMEOUT). Without it run.sh exits 0 once the status line is written.
 - `CODEX_RUNNER_DAYBREAK=1`: adds `-c daybreak=true`. Daybreak refuses the
   default model, so set `CODEX_RUNNER_MODEL` too (for example `gpt-6.1-sol`).
 

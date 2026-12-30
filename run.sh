@@ -27,6 +27,9 @@
 #   TIMEOUT   killed by the timeout
 #   NO_FINAL  exited without a final message
 #   FAILED    any other non-zero exit
+# run.sh itself exits 0 once it has written the status line. With
+# CODEX_RUNNER_EXIT=status its exit status says how the run ended: 0 DONE,
+# 10 FAILED, 11 NO_FINAL, 12 FILTERED, 13 AUTH, 14 LIMITED, 124 TIMEOUT.
 
 usage() { ~/codex-runner/usage.py; }
 
@@ -105,6 +108,16 @@ main() {
 	line+=" log=$log final=$(head -c 300 "$notes/final.md" | tr '\n' ' ')"
 	echo "$(date -Is) $line" > "$notes/status"
 	echo "$line"
+	[[ ${CODEX_RUNNER_EXIT:-} == status ]] || return 0
+	case $s in
+	DONE) return 0 ;;
+	FAILED) return 10 ;;
+	NO_FINAL) return 11 ;;
+	FILTERED) return 12 ;;
+	AUTH) return 13 ;;
+	LIMITED) return 14 ;;
+	TIMEOUT) return 124 ;;
+	esac
 }
 
 # bash reads a script as it runs it: a running copy reads on from its byte
